@@ -48,12 +48,12 @@ int main() {
 
 #pragma omp target parallel num_threads(THREADS) map(tofrom : error, count)
       {
-        int lane_id = omp_ext_get_lane_id();
+        int lane_id = omp_get_thread_num() % WARPSIZE;
         if (lane_id >= lower && lane_id <= upper) {
 
           omp_set_lock(&lock); // mutex acts on a per warp basis
 
-          if (omp_ext_get_lane_id() == lower) {
+          if (lane_id == lower) {
             // Increment once per warp
             count++;
           }
