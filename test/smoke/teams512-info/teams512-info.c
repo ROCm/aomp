@@ -5,7 +5,7 @@ int main()
 {
   int N = 131072;
 
-  int a[N]; int b[N]; int w[N]; int t[N]; int s[N];
+  int a[N]; int b[N]; int t[N];
   for (int i=0; i<N; i++) {
     a[i]=0;
     b[i]=i;
@@ -16,13 +16,11 @@ int main()
       a[j]=b[j];
 #ifdef GPUINFO
       t[j] = omp_get_team_num();
-      w[j] = omp_ext_get_warp_id();
-      s[j] = omp_ext_get_smid();
 #endif
   }
   int rc = 0;
   int lastW = -1;
-  printf("X  thread team  CUid\n");
+  printf("X  thread team\n");
   for (int i=0; i<N; i++) {
     if (a[i] != b[i] ) {
       rc++;
@@ -30,9 +28,7 @@ int main()
     }
 #ifdef GPUINFO
     if (t[i] != lastW) {
-//  if (w[i] != lastW) {
-      printf("X %6d %4d %5d\n", i, t[i], s[i]);
-//    lastW = w[i];
+      printf("X %6d %4d\n", i, t[i]);
       lastW = t[i];
     }
 #endif
