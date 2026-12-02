@@ -101,7 +101,7 @@ if [ "$1" != "runonly" ] ; then
   fft_inc="-I$FFTW_DIR/include"
   other_inc="-I$ROCM/include -I$HIPFORT_INCLUDE -I$OPENMPI_DIR/include -I$OPENMPI_DIR/lib"
   fft_lib="-L$FFTW_DIR/lib -lfftw3 -lfftw3f"
-  other_libs="-L$OPENMPI_DIR/lib -lmpi -lmpi_usempif08 -lmpi_usempi_ignore_tkr -lmpi_mpifh -L$ROCM/lib -L$ROCFFT_LIB -L$HIPFORT_LIB -lrocfft -lamdhip64 -lhipfort-amdgcn -lhsa-runtime64 -lstdc++ -lm"
+  other_libs="-L$OPENMPI_DIR/lib -lmpi -lmpi_usempif08 -lmpi_usempi_ignore_tkr -lmpi_mpifh -L$HIPFORT_LIB -L$ROCM/lib -L$ROCFFT_LIB -lrocfft -lamdhip64 -lhipfort-amdgcn -lhsa-runtime64 -lstdc++ -lm"
 
   make -j "$GESTS_JOBS" MACHINE=local \
       CPPFLAGS="$cppflags" \
