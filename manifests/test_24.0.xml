@@ -56,5 +56,8 @@
 <project remote="kmturbulenz" path="mglet-base" name="mglet-base" revision="master" groups="unlocked" />
 <project remote="ecmwf-ifs" path="ecrad" name="ecrad" revision="master-omp" groups="unlocked" />
 <project remote="ecmwf-ifs" path="ectrans" name="ectrans" revision="develop" groups="unlocked" />
+<project remote="ecmwf-ifs" path="ecwam" name="ecwam" revision="develop" groups="unlocked" />
+<project remote="ecmwf-ifs" path="field_api" name="field_api" revision="v0.3.10" groups="unlocked" />
+<project remote="ecmwf-ifs" path="loki" name="loki" revision="main" groups="unlocked" />
 
 </manifest>
