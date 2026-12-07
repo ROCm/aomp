@@ -8,7 +8,7 @@ function build_supp_help(){
 #  in that artifacts from these components are not installed into the
 #  AOMP installation.  These components are not typically need by end
 #  users but are needed to build the compiler or to test the compiler.
-# 
+#
 #  build_supp.sh : Script to build Supplemental components for compiler
 #                  testing such as openmpi, hdf5, and silo.
 #                  If used with no arg, all supplemental components
@@ -23,7 +23,7 @@ function build_supp_help(){
 #                  If a single arg is given only that component will
 #                  be built.
 #
-# Applications or AOMP build scripts that need supplemental components 
+# Applications or AOMP build scripts that need supplemental components
 # can locate the latest version with $AOMP_SUPP/<component name>
 # The default value for AOMP_SUPP is $HOME/local.
 # Supplemental components are built with either the ROCm or AOMP
@@ -52,7 +52,7 @@ $ $AOMP_SUPP/build/cmdlog              File with log of all components built
 EOF
 }
 
-SUPPLEMENTAL_COMPONENTS=${SUPPLEMENTAL_COMPONENTS:-openmpi silo hdf5 netcdf-c netcdf-fortran ecbuild fiat lapack fftw ninja xpmem ucx ucc rocmopenmpi hdf5-parallel}
+SUPPLEMENTAL_COMPONENTS=${SUPPLEMENTAL_COMPONENTS:-openmpi silo hdf5 netcdf-c netcdf-fortran ecbuild fiat lapack fftw ninja xpmem ucx ucc rocmopenmpi hdf5-parallel fiat-mpi eccodes}
 
 # rocsmilib and hwloc build invocation moved to build_rocm_sysdeps.sh (libdrm support). rocmsmi is dependent on libdrm and hwloc depends on rocmsmi.
 PREREQUISITE_COMPONENTS=${PREREQUISITE_COMPONENTS:-cmake aqlprofile rocm-core}
@@ -69,7 +69,7 @@ function runcmd(){
    if [ "$DRYRUN" ] ; then
       echo "$THISCMD"
    else
-      echo "$THISCMD" 
+      echo "$THISCMD"
       echo "$THISCMD" >>"$CMDLOGFILE"
       $THISCMD
       rc=$?
@@ -124,12 +124,12 @@ function checkversion(){
   local _version="$2"
   local _linkfrom="$3"
 
-  if [ -L "$_linkfrom" ] ; then 
+  if [ -L "$_linkfrom" ] ; then
     existing_install_dir=$(readlink -f "$_linkfrom")
-    if [ -d "$existing_install_dir" ] ; then 
-      existing_version=${existing_install_dir##*-} 
-      if [ "$existing_version" == "$_version" ] ; then 
-        echo "Info: Skipping build for $_cname, version $_version already exists" 
+    if [ -d "$existing_install_dir" ] ; then
+      existing_version=${existing_install_dir##*-}
+      if [ "$existing_version" == "$_version" ] ; then
+        echo "Info: Skipping build for $_cname, version $_version already exists"
         echo "# skipping build for $_cname, version $_version already exists" >>"$CMDLOGFILE"
         return 0
       else
@@ -863,7 +863,8 @@ function buildecbuild(){
 }
 
 function buildfiat(){
-  local _cname="fiat"
+  local variant=$1
+  local _cname="fiat$variant"
   local _version=develop
   local _installdir=$AOMP_SUPP_INSTALL/$_cname-$_version
   local _linkfrom=$AOMP_SUPP/$_cname
@@ -880,15 +881,40 @@ function buildfiat(){
   fi
   local _ecbuild_path=$AOMP_SUPP/ecbuild
 
+  declare -a MYVAROPTS
+  MYVAROPTS=(-DCMAKE_C_COMPILER="$AOMP/bin/clang"
+             -DCMAKE_Fortran_COMPILER="$AOMP/bin/flang"
+             -DENABLE_MPI=OFF)
+
+  # fiat-mpi: built against the ROCm-aware OpenMPI (needed by ecWAM)
+  if [ "$variant" == "-mpi" ]; then
+      OPENMPI_INSTALL=${OPENMPI_INSTALL:-$AOMP_SUPP/rocmopenmpi}
+
+      if [ ! -x "$OPENMPI_INSTALL/bin/mpicc" ] || [ ! -x "$OPENMPI_INSTALL/bin/mpifort" ]; then
+        echo "ERROR: fiat-mpi requires ROCm-aware OpenMPI at $OPENMPI_INSTALL"
+        echo "       Build it first with: $0 rocmopenmpi"
+        exit 1
+      fi
+
+      AOMP_CC=${AOMP_CC:-$(getaompcompiler amdclang clang)}
+      AOMP_FC=${AOMP_FC:-$(getaompcompiler amdflang "$FLANG")}
+      export OMPI_CC=${OMPI_CC:-$AOMP_CC}
+      export OMPI_FC=${OMPI_FC:-$AOMP_FC}
+
+      MYVAROPTS=(-DCMAKE_C_COMPILER="$AOMP_CC"
+                 -DCMAKE_Fortran_COMPILER="$AOMP_FC"
+                 -DMPI_C_COMPILER="$OPENMPI_INSTALL/bin/mpicc"
+                 -DMPI_Fortran_COMPILER="$OPENMPI_INSTALL/bin/mpifort"
+                 -DENABLE_MPI=ON)
+  fi
+
   declare -a MYCMAKEOPTS
   MYCMAKEOPTS=(-DCMAKE_BUILD_TYPE="$BUILD_TYPE"
              -DCMAKE_INSTALL_PREFIX="$_installdir"
              -Decbuild_ROOT="$_ecbuild_path"
-             -DCMAKE_C_COMPILER="$AOMP/bin/clang"
-             -DCMAKE_Fortran_COMPILER="$AOMP/bin/flang"
+             "${MYVAROPTS[@]}"
              "-DCMAKE_C_FLAGS=-fopenmp -fPIC"
              "-DCMAKE_Fortran_FLAGS=-fopenmp -fPIC"
-             -DENABLE_MPI=OFF
              -DENABLE_DR_HOOK_ROCTX=OFF
              -DENABLE_TESTS=OFF)
 
@@ -900,6 +926,73 @@ function buildfiat(){
   runcmd "git clone --branch $_version https://github.com/ecmwf-ifs/fiat.git fiat-$_version"
   runcmd "cd fiat-$_version"
   echo "# $_cname $_version is commit $(git rev-parse HEAD)" | tee -a "$CMDLOGFILE"
+  if [ -d "$_installdir" ] ; then
+    runcmd "rm -rf $_installdir"
+  fi
+  runcmd "mkdir -p $_installdir"
+  runcmd "mkdir -p build"
+  runcmd "cd build"
+  echo
+  echo " -----Running cmake ---- "
+  echo "${AOMP_CMAKE}" "$(shquot "${MYCMAKEOPTS[@]}")" \
+       "../"
+
+  if ! ${AOMP_CMAKE} "${MYCMAKEOPTS[@]}" ../; then
+    echo "ERROR cmake failed. Cmake flags"
+    echo "      $(shquot "${MYCMAKEOPTS[@]}")"
+    exit 1
+  fi
+  runcmd "make -j${AOMP_JOB_THREADS}"
+  runcmd "make install"
+  if [ -L "$_linkfrom" ] ; then
+    runcmd "rm $_linkfrom"
+  fi
+  runcmd "ln -sfr $_installdir $_linkfrom"
+  echo "# $_linkfrom is now symbolic link to $_installdir " >>"$CMDLOGFILE"
+}
+
+function buildeccodes(){
+  local _cname="eccodes"
+  local _version=2.44.0
+  local _installdir=$AOMP_SUPP_INSTALL/$_cname-$_version
+  local _linkfrom=$AOMP_SUPP/$_cname
+  local _builddir=$AOMP_SUPP_BUILD/$_cname
+  BUILD_TYPE=${BUILD_TYPE:-Release}
+
+  if checkversion "$_cname" "$_version" "$_linkfrom"; then
+    return
+  fi
+
+  if [ ! -d "$AOMP_SUPP/ecbuild" ] ; then
+    echo "Info: ecbuild not found at $AOMP_SUPP/ecbuild, building it first..."
+    buildecbuild
+  fi
+  local _ecbuild_path=$AOMP_SUPP/ecbuild
+
+  # GRIB/BUFR library with C, C++ and Fortran interfaces (needed by ecWAM).
+  declare -a MYCMAKEOPTS
+  MYCMAKEOPTS=(-DCMAKE_BUILD_TYPE="$BUILD_TYPE"
+             -DCMAKE_INSTALL_PREFIX="$_installdir"
+             -Decbuild_ROOT="$_ecbuild_path"
+             -DCMAKE_C_COMPILER="$AOMP/bin/clang"
+             -DCMAKE_CXX_COMPILER="$AOMP/bin/clang++"
+             -DCMAKE_Fortran_COMPILER="$AOMP/bin/flang"
+             -DENABLE_FORTRAN=ON
+             -DENABLE_MEMFS=ON
+             -DENABLE_AEC=OFF
+             -DENABLE_JPG=OFF
+             -DENABLE_PNG=OFF
+             -DENABLE_NETCDF=OFF
+             -DENABLE_EXAMPLES=OFF
+             -DENABLE_TESTS=OFF)
+
+  if [ -d "$_builddir" ] ; then
+    runcmd "rm -rf $_builddir"
+  fi
+  runcmd "mkdir -p $_builddir"
+  runcmd "cd $_builddir"
+  runcmd "git clone --depth 1 --branch $_version https://github.com/ecmwf/eccodes.git eccodes-$_version"
+  runcmd "cd eccodes-$_version"
   if [ -d "$_installdir" ] ; then
     runcmd "rm -rf $_installdir"
   fi
@@ -991,7 +1084,7 @@ function buildsilo(){
     return
   fi
 
-  if [ -d "$_builddir" ] ; then 
+  if [ -d "$_builddir" ] ; then
     runcmd "rm -rf $_builddir"
   fi
   runcmd "mkdir -p $_builddir"
@@ -1169,10 +1262,10 @@ function buildhwloc(){
 }
 
 #---------------------------   Main script starts here -----------------------
-sname=${0##*/} 
+sname=${0##*/}
 CMDLOGFILE=$AOMP_SUPP_BUILD/cmdlog
 mkdir -p "$AOMP_SUPP_BUILD"
-if [ "$1" == "-h" ] ; then 
+if [ "$1" == "-h" ] ; then
   build_supp_help
   exit 0
 fi
@@ -1182,10 +1275,10 @@ if [ "$1" == "install" ] ; then
   # when building aomp from scratch.
   exit 0
 fi
-if [ "$1" == "" ] ; then 
+if [ "$1" == "" ] ; then
   if [ "$sname" == "build_prereq.sh" ] ; then
     _components="$PREREQUISITE_COMPONENTS"
-  else 
+  else
     _components="$SUPPLEMENTAL_COMPONENTS"
   fi
 else
@@ -1193,7 +1286,7 @@ else
 fi
 # save the current directory
 curdir=$PWD
-for _component in $_components ; do 
+for _component in $_components ; do
   _thisdate=$(date)
   {
     echo ""
@@ -1224,6 +1317,10 @@ for _component in $_components ; do
     buildecbuild
   elif [ "$_component" == "fiat" ] ; then
     buildfiat
+  elif [ "$_component" == "fiat-mpi" ] ; then
+    buildfiat "-mpi"
+  elif [ "$_component" == "eccodes" ] ; then
+    buildeccodes
   elif [ "$_component" == "lapack" ] ; then
     buildlapack
   elif [ "$_component" == "fftw" ] ; then
