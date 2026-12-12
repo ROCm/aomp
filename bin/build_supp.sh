@@ -262,7 +262,7 @@ function builducx(){
   runcmd "wget https://github.com/openucx/ucx/releases/download/v$_version$_drc/ucx-$_version.tar.gz"
   runcmd "tar -xzf ucx-$_version.tar.gz"
   if [[ "$_rc" != "" ]]; then   # make $_rc appear in directory name
-    mv ucx-$_version ucx-$_version$_rc
+    mv "ucx-$_version" "ucx-$_version$_rc"
   fi
   runcmd "cd ucx-$_version$_rc"
   runcmd "mkdir -p build"
