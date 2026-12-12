@@ -1,12 +1,14 @@
 diff --git a/compiler/CMakeLists.txt b/compiler/CMakeLists.txt
-index bf625919..25ebeb62 100644
+index f2d17dfef..3952a22af 100644
 --- a/compiler/CMakeLists.txt
 +++ b/compiler/CMakeLists.txt
-@@ -74,6 +74,7 @@ if(THEROCK_ENABLE_COMPILER)
+@@ -186,6 +193,9 @@ if(THEROCK_ENABLE_COMPILER)
+       # -D replaces a cached ON on every configure.
+       list(APPEND _amd_llvm_cmake_args -DCLANG_ENABLE_CIR=OFF)
+     endif()
++    if(THEROCK_BUILD_LLVM_TESTS)
++      list(APPEND _amd_llvm_cmake_args -DLLVM_LIT_ARGS='-vv --show-unsupported --show-xfail -j 16')
++    endif()
+   endif()
  
-       # Features
-       -DLLVM_INCLUDE_TESTS=${THEROCK_BUILD_LLVM_TESTS}
-+      -DLLVM_LIT_ARGS='-vv --show-unsupported --show-xfail -j 16'
-       -DTHEROCK_BUILD_COMGR_TESTS=${THEROCK_BUILD_COMGR_TESTS}
-       -DLLVM_ENABLE_ZLIB=FORCE_ON
-       -DLLVM_ENABLE_Z3_SOLVER=OFF
+   therock_cmake_subproject_declare(amd-llvm
