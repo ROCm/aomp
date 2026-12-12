@@ -68,7 +68,9 @@ function buildlibdrm(){
   _patcheddir="$BUILD_DIR/$_cname-patched"
   _srcdir="$_builddir/$_cname-$_cname-$_version"
   TARBALL_URL="https://rocm-third-party-deps.s3.us-east-2.amazonaws.com/libdrm-libdrm-${_version}.tar.bz2"
-  THEROCK=https://raw.githubusercontent.com/ROCm/TheRock/main/third-party/sysdeps/linux/libdrm
+  # THEROCK=https://raw.githubusercontent.com/ROCm/TheRock/main/third-party/sysdeps/linux/libdrm
+  # Latest SHA that is compatible with libdrm 2.4.134
+  THEROCK=https://raw.githubusercontent.com/ROCm/TheRock/3a1c678a2a68e30442bc58ff9eae67c2c255be57/third-party/sysdeps/linux/libdrm
   AMDGPU_IDS="$_patcheddir/data/amdgpu.ids"
 
   if [ "$1" != "install" ]; then
