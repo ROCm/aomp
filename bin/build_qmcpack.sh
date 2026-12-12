@@ -3,7 +3,8 @@
 #  build_qmcpack.sh: 
 #
 #  Users can override the following variables:
-#  AOMP, AOMP_GPU, BOOST_ROOT, FFTW_ROOT, OPENMPI_INSTALL, QMCPACK_REPO, HDF5_ROOT, USE_MODULES
+#  AOMP, AOMP_GPU, BOOST_ROOT, FFTW_ROOT, OPENMPI_INSTALL, QMCPACK_REPO, HDF5_ROOT, USE_MODULES,
+#  QMC_INSTALL_NEXUS (default OFF)
 #  (FFTW_HOME is accepted as a deprecated alias for FFTW_ROOT)
 #
 #  To build OpenMP+HIP version (off by default):
@@ -108,6 +109,7 @@ mpicxx="-DMPI_CXX_COMPILER="
 qmc_data="-DQMC_DATA="
 gpu="-DQMC_GPU="
 gpu_archs="-DQMC_GPU_ARCHS="
+install_nexus="-DQMC_INSTALL_NEXUS="
 
 declare -A opts_array
 # Default to:
@@ -122,6 +124,10 @@ else
     opts_array[$gpu]="openmp;hip"
 fi
 opts_array[$gpu_archs]=$AOMP_GPU
+# Nexus (QMCPACK's Python workflow tool) requires Python >= 3.12, and configure
+# hard-fails while collecting its pytest suite on older interpreters. It is not
+# needed to build or test QMCPACK itself, so skip it unless explicitly requested.
+opts_array[$install_nexus]=${QMC_INSTALL_NEXUS:-OFF}
 
 opts_array[$cc]=$AOMP/bin/clang
 opts_array[$cxx]=$AOMP/bin/clang++
