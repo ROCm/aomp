@@ -129,8 +129,7 @@ function checkversion(){
     if [ -d "$existing_install_dir" ] ; then 
       echo "Info: check '$existing_install_dir'"
       existing_version=${existing_install_dir##*/}      # remove directory
-      existing_version=${existing_version#*-[^r0-9]}    # remove one hyphen in name that isn't rc or ver
-      existing_version=${existing_version#*-}           # remove name before version
+      existing_version=${existing_version##*-}          # remove name before version
       echo "Info: compare '$existing_version' to '$_version'"
       if [ "$existing_version" == "$_version" ] ; then 
         echo "Info: Skipping build for $_cname, version $_version already exists" 
@@ -232,7 +231,8 @@ function buildxpmem(){
 function builducx(){
   local _cname="ucx"
   local _version=1.23.0
-  local _rc="-rc4"
+  local _drc="-rc4"             # "-" version for wget
+  local _rc=${_drc//-/.}        # "." version for directory name / checkversion
   local _installdir=$AOMP_SUPP_INSTALL/$_cname-$_version$_rc
   local _linkfrom=$AOMP_SUPP/$_cname
   local _builddir=$AOMP_SUPP_BUILD/$_cname
@@ -259,10 +259,10 @@ function builducx(){
   fi
   runcmd "mkdir -p $_builddir"
   runcmd "cd $_builddir"
-  runcmd "wget https://github.com/openucx/ucx/releases/download/v$_version$_rc/ucx-$_version.tar.gz"
+  runcmd "wget https://github.com/openucx/ucx/releases/download/v$_version$_drc/ucx-$_version.tar.gz"
   runcmd "tar -xzf ucx-$_version.tar.gz"
   if [[ "$_rc" != "" ]]; then   # make $_rc appear in directory name
-    mv ucx-$_version ucx-$_version$_rc
+    mv "ucx-$_version" "ucx-$_version$_rc"
   fi
   runcmd "cd ucx-$_version$_rc"
   runcmd "mkdir -p build"
