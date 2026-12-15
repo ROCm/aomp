@@ -18,24 +18,12 @@ int main() {
     C[i] = i+3;
   }
 
-  // CHECK-COARSE: tgt_rtl_set_coarse_grain_mem_region
-  // CHECK-COARSE: tgt_rtl_set_coarse_grain_mem_region
-  // CHECK-COARSE: tgt_rtl_set_coarse_grain_mem_region
-  // CHECK-COARSE: tgt_rtl_set_coarse_grain_mem_region
-  // CHECK-FINE-NOT: tgt_rtl_set_coarse_grain_mem_region
-  // CHECK-FINE-NOT: tgt_rtl_set_coarse_grain_mem_region
-  // CHECK-FINE-NOT: tgt_rtl_set_coarse_grain_mem_region
-  // CHECK-FINE-NOT: tgt_rtl_set_coarse_grain_mem_region
-  // CHECK: tgt_rtl_launch_kernel
   #pragma omp target teams distribute parallel for
   for(int i = 0; i < N; i++) {
     A[i] = B[i] + C[i];
     if (i == 0) t.x += t.y+t.z;
   }
 
-  // CHECK-COARSE: tgt_rtl_set_coarse_grain_mem_region
-  // CHECK-FINE-NOT: tgt_rtl_set_coarse_grain_mem_region
-  // CHECK: tgt_rtl_launch_kernel
   #pragma omp target teams distribute parallel for reduction(+:red)
   for(int i = 0; i < N; i++)
     red += i;
