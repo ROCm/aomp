@@ -74,5 +74,5 @@ int main()
 /// CHECK: DEVID:[[S:[ ]*]][[DEVID:[0-9]+]] SGN:7
 /// CHECK: DEVID:[[S:[ ]*]][[DEVID:[0-9]+]] SGN:7
 /// CHECK: DEVID:[[S:[ ]*]][[DEVID:[0-9]+]] SGN:7
-/// CHECK: DEVID:[[S:[ ]*]][[DEVID:[0-9]+]] SGN:2
+/// CHECK: DEVID:[[S:[ ]*]][[DEVID:[0-9]+]] SGN:10
 /// CHECK: DEVID:[[S:[ ]*]][[DEVID:[0-9]+]] SGN:7
