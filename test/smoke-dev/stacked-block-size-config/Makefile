@@ -8,7 +8,7 @@ RUNENV      += LIBOMPTARGET_MIN_THREADS_FOR_LOW_TRIP_COUNT=16 LIBOMPTARGET_KERNE
 
 RUNCMD       = ./$(TESTNAME) 2>&1 | $(FILECHECK) $(TESTSRC_MAIN)
 
-# The low trip count thread reduction applies to plain SPMD kernels.
+# The low trip count thread reduction applies to plain SPMD and grid-stride kernels.
 CFLAGS       += -O3 -fopenmp-gpu-threads-per-team=128 -fno-openmp-target-big-jump-loop
 CLANG        = clang
 OMP_BIN      = $(AOMP)/bin/$(CLANG)

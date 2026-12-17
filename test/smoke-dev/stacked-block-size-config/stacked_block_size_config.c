@@ -35,8 +35,8 @@ int main() {
   /// The block size from the command line is not a user override: the low
   /// trip count rule still lowers the threads to the minimum. SMALL is low
   /// enough that the grid does not depend on the number of CUs.
-  /// CHECK: DEVID:{{.*}}SGN:2 ConstWGSize:128  args: 2 teamsXthrds:({{ *}}4X  16) {{.*}}tripcount:64 rpc:0
-  /// CHECK: DEVID:{{.*}}SGN:2 ConstWGSize:128  args: 2 teamsXthrds:({{.*}}X 128) {{.*}}tripcount:1000000 rpc:0
+  /// CHECK: DEVID:{{.*}}SGN:10 ConstWGSize:128  args: 2 teamsXthrds:({{ *}}4X  16) {{.*}}tripcount:64 rpc:0
+  /// CHECK: DEVID:{{.*}}SGN:10 ConstWGSize:128  args: 2 teamsXthrds:({{.*}}X 128) {{.*}}tripcount:1000000 rpc:0
 
   /// CHECK: x[3] = 4
   /// CHECK: y[500000] = 8
